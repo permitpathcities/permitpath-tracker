@@ -33,11 +33,11 @@ const handlers = {
     return { item };
   },
 
-  // Undo for today only. Items carried over from an earlier day stay committed so the score stays honest.
+  // Send any unfinished commitment back to the checklist: added today, carried over, or requested by the partner.
   async unfocusItem(sql, { actor, id }) {
     const [item] = await sql`update items set source = 'checklist', updated_at = now()
-      where id = ${id} and person = ${actor} and source = 'plan' and done = false and plan_date = ${today()} returning *`;
-    need(item, 'Only items added today can go back to the checklist.');
+      where id = ${id} and person = ${actor} and source in ('plan', 'request') and done = false returning *`;
+    need(item, 'That item can’t go back to the checklist.');
     return { item };
   },
 

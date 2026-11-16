@@ -27,7 +27,7 @@ function CheckBox() {
 function Item({ item, today, mine, onToggle, onDelete, onUnfocus }) {
   const carried = item.source !== 'extra' && !item.done && item.plan_date < today;
   const age = carried ? daysBetween(item.plan_date, today) : 0;
-  const canUnfocus = mine && item.source === 'plan' && !item.done && item.plan_date === today;
+  const canUnfocus = mine && (item.source === 'plan' || item.source === 'request') && !item.done;
   return (
     <li className={`item${item.done ? ' item-done' : ''}${item.source === 'request' ? ' item-request' : ''}`}>
       <button type="button" role="checkbox" aria-checked={item.done} disabled={!mine}
