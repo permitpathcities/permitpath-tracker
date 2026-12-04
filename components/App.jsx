@@ -227,6 +227,9 @@ export default function App() {
         {TABS.map(([id, label]) => (
           <button key={id} type="button" className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
         ))}
+        {canEdit && (
+          <a className="tab-link" href="https://claude.ai/artifact/VV7jXyJdEHHrdHJbtPB5gR" target="_blank" rel="noopener">Plan</a>
+        )}
       </nav>
 
       <main className="main">
