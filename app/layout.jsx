@@ -1,4 +1,5 @@
 import './globals.css';
+import './hq.css';
 
 export const metadata = {
   title: 'PermitPath HQ',

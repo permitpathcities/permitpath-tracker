@@ -1,5 +1,6 @@
 'use client';
 import { pace } from '@/lib/pace';
+import PlanDistrict from './hq/PlanDistrict';
 
 const FLOOR = 13;
 const ROOF = 34;
@@ -87,7 +88,7 @@ function District({ name, goals, big, today, onOpen, onAdd, emptyHint }) {
   );
 }
 
-export default function Skyline({ goals, today, hour, onOpen, onAdd, canEdit }) {
+export default function Skyline({ goals, today, hour, onOpen, onAdd, canEdit, plan }) {
   const by = (o) => goals.filter((g) => g.owner === o);
   const night = hour >= 19 || hour < 6;
   return (
@@ -103,6 +104,7 @@ export default function Skyline({ goals, today, hour, onOpen, onAdd, canEdit }) 
           onAdd={canEdit ? () => onAdd('shared') : null} emptyHint="Add a shared goal" />
         <District name="Product District" goals={by('collin')} today={today} onOpen={onOpen}
           onAdd={canEdit ? () => onAdd('collin') : null} emptyHint="Add a product goal" />
+        {plan?.length > 0 && <PlanDistrict steps={plan} today={today} />}
       </div>
       <div className="ground" aria-hidden="true" />
     </div>
