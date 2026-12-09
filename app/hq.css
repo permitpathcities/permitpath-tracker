@@ -259,3 +259,9 @@
 .person-warm.wnone { background: var(--paper); color: var(--muted); border: 1px solid var(--line); }
 .person { scroll-margin-top: 12px; }
 .day-when { color: var(--muted); font-weight: 600; font-size: 15px; }
+
+/* Seven tabs on a phone: keep each on one line and let the bar scroll sideways. */
+.tabs { max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
+.tabs button, .tabs .tab-link { white-space: nowrap; flex: none; }
+@media (max-width: 640px) { .tabs button, .tabs .tab-link { padding: 0 13px; } }
