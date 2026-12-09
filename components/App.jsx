@@ -8,6 +8,7 @@ import TodayColumn, { dayApproved } from './TodayColumn';
 import CheckinSheet from './CheckinSheet';
 import WinsWall from './WinsWall';
 import LogView from './LogView';
+import PlanView from './PlanView';
 import SettingsSheet from './SettingsSheet';
 import { StampOverlay } from './Stamp';
 import { act, getJSON, store, celebrate, currentSubscription, savePush } from '@/lib/client';
@@ -228,7 +229,7 @@ export default function App() {
           <button key={id} type="button" className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
         ))}
         {canEdit && (
-          <a className="tab-link" href="https://claude.ai/artifact/VV7jXyJdEHHrdHJbtPB5gR" target="_blank" rel="noopener">Plan</a>
+          <button type="button" className={tab === 'plan' ? 'on' : ''} aria-current={tab === 'plan' ? 'page' : undefined} onClick={() => setTab('plan')}>Plan</button>
         )}
       </nav>
 
@@ -253,6 +254,7 @@ export default function App() {
             onAdd={async (f) => { await run('addWin', f); say('Pinned.'); load(); }}
             onDelete={async (w) => { await run('deleteWin', { id: w.id }); load(); }} />
         )}
+        {tab === 'plan' && canEdit && <PlanView me={me} />}
         {tab === 'log' && (
           <LogView canEdit={canEdit} version={logVersion}
             onResolve={async (b) => { await run('resolveBlocker', { id: b.id }); load(); }}

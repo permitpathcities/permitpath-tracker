@@ -343,3 +343,9 @@ details.checklist[open] > summary::after { content: '▾'; }
   *, *::before, *::after { animation-duration: 0.01ms !important; animation-delay: 0ms !important; transition: none !important; }
   .stamp-overlay { animation: overlay-out 0.01ms linear 1.8s forwards !important; }
 }
+
+.plan-view { padding: 0; overflow: hidden; }
+.plan-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 10px 14px; font-size: .9rem; border-bottom: 1px solid var(--line, #dce4ef); }
+.plan-bar button { cursor: pointer; }
+.plan-frame { display: block; width: 100%; height: calc(100vh - 190px); min-height: 480px; border: 0; }
+.plan-msg { padding: 16px 14px; margin: 0; }
