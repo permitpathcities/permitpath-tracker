@@ -41,7 +41,7 @@ export default function ChampionsView({ data, me, today, focusId, actions }) {
   const [openId, setOpenId] = useState(focusId || null);
   const [all, setAll] = useState(false);
   const [q, setQ] = useState('');
-  useEffect(() => { if (focusId) { setOpenId(focusId); const p = data.peopleById[focusId]; if (p && !p.champion) setAll(true); } }, [focusId, data]);
+  useEffect(() => { if (focusId) { setOpenId(focusId); const p = data.peopleById[focusId]; if (p && !p.champion) setAll(true); } }, [focusId]); // eslint-disable-line react-hooks/exhaustive-deps
   const people = useMemo(() => {
     const w = q.trim().toLowerCase();
     const closed = new Set(data.cities.filter((c) => c.closed).map((c) => c.id));
