@@ -1,5 +1,5 @@
 'use client';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Badge from './Badge';
 import Picker from './Picker';
 import Skyline from './Skyline';
@@ -9,6 +9,10 @@ import CheckinSheet from './CheckinSheet';
 import WinsWall from './WinsWall';
 import LogView from './LogView';
 import PlanView from './PlanView';
+import useHQ from './hq/useHQ';
+import CitiesView from './hq/CitiesView';
+import CallsView, { CallSheet } from './hq/CallsView';
+import ChampionsView from './hq/ChampionsView';
 import SettingsSheet from './SettingsSheet';
 import { StampOverlay } from './Stamp';
 import { act, getJSON, store, celebrate, currentSubscription, savePush } from '@/lib/client';
@@ -17,6 +21,8 @@ import { PEOPLE, PERSON_IDS, partnerOf, nameOf } from '@/lib/people';
 import { fmtDay, fmtTime } from '@/lib/dates';
 
 const TABS = [['today', 'Today'], ['wins', 'Wins'], ['log', 'Log']];
+// Private pipeline tabs: only with the team code (the data never ships in the page).
+const HQ_TABS = [['cities', 'Cities'], ['calls', 'Calls & plan'], ['champions', 'Champions']];
 
 function Stats({ data }) {
   const { streak, scores, entriesToday } = data;
@@ -68,6 +74,14 @@ export default function App() {
   const [toast, setToast] = useState('');
   const [logVersion, setLogVersion] = useState(0);
   const toastTimer = useRef();
+  const [nav, setNav] = useState({ city: null, person: null });
+  const [callOpen, setCallOpen] = useState(null);
+  const hq = useHQ(Boolean(me && me !== 'viewer' && data));
+  const hqData = useMemo(() => {
+    const d = hq.data;
+    if (!d || d.empty || !Array.isArray(d.cities)) return null;
+    return { ...d, citiesById: Object.fromEntries(d.cities.map((c) => [c.id, c])), peopleById: Object.fromEntries((d.people || []).map((p) => [p.id, p])) };
+  }, [hq.data]);
 
   const load = useCallback(async () => {
     try { setData(await getJSON('/api/state')); setLoadError(''); setNeedCode(false); }
@@ -202,6 +216,16 @@ export default function App() {
   };
   const deleteGoal = async (goal) => { await run('deleteGoal', { id: goal.id }); setGoalOpen(null); say('Goal deleted.'); load(); };
 
+  const hqActions = {
+    toggle: (task) => hq.toggle(task, me).catch((e) => say(e.message)),
+    focus: (task) => hq.focus(task, me).then(() => { say('Added to your Today’s focus.'); load(); }).catch((e) => say(e.message)),
+    openCity: (id) => { setTab('cities'); setNav({ city: id, person: null }); window.scrollTo({ top: 0, behavior: 'smooth' }); },
+    openPerson: (id) => { setTab('champions'); setNav({ city: null, person: id }); },
+  };
+  const hqTab = (node) => (hqData ? node : (
+    <p className="hq-empty">{hq.error ? `Couldn’t load the pipeline. ${hq.error}` : hq.data?.empty ? 'No pipeline data yet. Run the hq-sync skill on Collin’s Mac to fill it.' : 'Loading the pipeline…'}</p>
+  ));
+
   return (
     <div className="app">
       <header className="top">
@@ -225,7 +249,7 @@ export default function App() {
       </header>
 
       <nav className="tabs" aria-label="Sections">
-        {TABS.map(([id, label]) => (
+        {(canEdit ? [TABS[0], ...HQ_TABS, ...TABS.slice(1)] : TABS).map(([id, label]) => (
           <button key={id} type="button" className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
         ))}
         {canEdit && (
@@ -236,7 +260,7 @@ export default function App() {
       <main className="main">
         {tab === 'today' && (
           <>
-            <Skyline goals={data.goals} today={data.today} hour={data.hour} canEdit={canEdit}
+            <Skyline goals={data.goals} today={data.today} hour={data.hour} canEdit={canEdit} plan={hqData?.timeline}
               onOpen={(g) => setGoalOpen(g)} onAdd={(owner) => setGoalOpen({ owner })} />
             <Stats data={data} />
             <div className="cols">
@@ -255,6 +279,9 @@ export default function App() {
             onDelete={async (w) => { await run('deleteWin', { id: w.id }); load(); }} />
         )}
         {tab === 'plan' && canEdit && <PlanView me={me} />}
+        {tab === 'cities' && canEdit && hqTab(<CitiesView data={hqData} me={me} today={data.today} focusId={nav.city} actions={hqActions} onOpenCall={setCallOpen} />)}
+        {tab === 'calls' && canEdit && hqTab(<CallsView data={hqData} me={me} today={data.today} actions={hqActions} onOpenCall={setCallOpen} />)}
+        {tab === 'champions' && canEdit && hqTab(<ChampionsView data={hqData} me={me} today={data.today} focusId={nav.person} actions={hqActions} />)}
         {tab === 'log' && (
           <LogView canEdit={canEdit} version={logVersion}
             onResolve={async (b) => { await run('resolveBlocker', { id: b.id }); load(); }}
@@ -281,6 +308,7 @@ export default function App() {
         <SettingsSheet me={me} pushReady={data.pushReady} codeRequired={data.codeRequired}
           onClose={() => setSettingsOpen(false)} onSwitch={() => { setSettingsOpen(false); store.set('pp-me', null); setMe(null); }} />
       )}
+      {callOpen && hqData && <CallSheet id={callOpen} data={hqData} actions={hqActions} onClose={() => setCallOpen(null)} />}
       {stamp && <StampOverlay date={data.today} name={stamp.name} onDone={() => setStamp(null)} />}
       <div className="toast" role="status" aria-live="polite">{toast && <span>{toast}</span>}</div>
     </div>
