@@ -37,6 +37,7 @@
 .tag.due-late { color: #fff; background: var(--behind); border-color: var(--behind); }
 .tag.due-today { color: var(--ink); background: var(--downtown-soft); border-color: var(--downtown); }
 .tag-prep { background: var(--product-soft); color: var(--product); border-color: transparent; }
+.tag-suggested { background: color-mix(in srgb, var(--sign) 18%, transparent); color: var(--ink); border-color: transparent; }
 .tag-auto { background: var(--approved-soft); color: var(--approved); border-color: var(--approved); max-width: 100%; white-space: normal; }
 .tag-auto-run { background: var(--paper); border-style: dashed; }
 .done-today { margin-top: 8px; }
@@ -47,9 +48,6 @@
 @media (min-width: 860px) { .days { grid-template-columns: 1fr 1fr; } }
 .day-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; flex-wrap: wrap; }
 .day-head h3 { font-size: 18px; text-transform: none; letter-spacing: 0; color: var(--ink); }
-.day-bar { display: flex; height: 10px; border-radius: 999px; background: var(--paper); border: 1px solid var(--line); overflow: hidden; margin: 6px 0 10px; }
-.day-bar-calls { background: var(--product); }
-.day-bar-tasks { background: var(--sign); }
 .day-note { font-size: 13px; }
 .day-event { display: grid; gap: 2px; padding: 8px 10px; margin: 4px 0; border-radius: var(--r-sm); background: var(--paper); border-left: 4px solid var(--line); }
 .day-event.day-call { border-left-color: var(--product); background: var(--product-soft); }

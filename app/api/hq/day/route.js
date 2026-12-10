@@ -3,16 +3,15 @@ import { today, addDays, isWeekday, nextWeekday } from '@/lib/dates';
 import { PERSON_IDS } from '@/lib/people';
 import { googleConfigured, connections, dayEvents } from '@/lib/google';
 import { dayStartUtc } from '@/lib/booking';
-import { strictCode, noCode, hqReady, core, tasksWithState, planDay, labelEvents, crmEvents } from '@/lib/hq';
+import { strictCode, noCode, hqReady, core, tasksWithState, suggestDays, labelEvents, crmEvents } from '@/lib/hq';
 
 export const dynamic = 'force-dynamic';
 
-// Today's five hours for one person: calls from their own Google Calendar count toward the hours,
-// other busy time blocks the clock, and the most urgent open tasks fill the rest.
+// A short suggested list for each person for today (or the next workday): calls from each person's own
+// Google Calendar count toward their five hours, and the most urgent tasks that fit the rest are
+// suggested, with no clock times. Together tasks are suggested to both or to neither.
 export async function GET(req) {
   if (!strictCode(req)) return noCode();
-  const person = new URL(req.url).searchParams.get('person');
-  if (!PERSON_IDS.includes(person)) return json({ error: 'Unknown person.' }, 400);
   try {
     await hqReady();
     const c = await core();
@@ -22,24 +21,28 @@ export async function GET(req) {
     const late = now >= dayStartUtc(realToday) + 17 * 3600000;
     const t = !isWeekday(realToday) || late ? nextWeekday(realToday) : realToday;
     const tasks = await tasksWithState(c, realToday);
-    let events = [];
-    let calendar = 'not connected';
-    if (googleConfigured()) {
-      const acct = (await connections()).find((a) => a.person === person);
+    const accts = googleConfigured() ? await connections() : [];
+    const from = new Date(dayStartUtc(t));
+    const to = new Date(dayStartUtc(addDays(t, 1)));
+    const eventsBy = {};
+    const calendar = {};
+    await Promise.all(PERSON_IDS.map(async (p) => {
+      const acct = accts.find((a) => a.person === p);
+      calendar[p] = 'not connected';
       if (acct) {
         try {
-          const from = new Date(dayStartUtc(t));
-          const to = new Date(dayStartUtc(addDays(t, 1)));
-          events = labelEvents(await dayEvents(acct, from, to), c?.cities || []);
-          calendar = 'connected';
+          eventsBy[p] = labelEvents(await dayEvents(acct, from, to), c, t);
+          calendar[p] = 'connected';
         } catch (e) {
           console.error(e);
-          calendar = 'error';
+          calendar[p] = 'error';
         }
       }
-    }
-    if (calendar !== 'connected') events = crmEvents(c, t);
-    return json({ ...planDay({ person, tasks, events, t, now }), calendar, isToday: t === realToday });
+      if (calendar[p] !== 'connected') eventsBy[p] = crmEvents(c, t);
+    }));
+    const out = suggestDays({ people: PERSON_IDS, tasks, eventsBy, t, now });
+    for (const p of PERSON_IDS) out.plans[p].calendar = calendar[p];
+    return json({ ...out, isToday: t === realToday });
   } catch (e) {
     console.error(e);
     return json({ error: e.message }, 500);
