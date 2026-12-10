@@ -41,7 +41,8 @@ function DayPlan({ person, plan, err, data, me, today, actions }) {
             return (
               <TaskRow key={t.id} task={t} me={me} today={today}
                 city={t.cityId ? data.citiesById[t.cityId] : null} person={t.personId ? data.peopleById[t.personId] : null}
-                onToggle={actions.toggle} onFocus={actions.focus} onOpenCity={actions.openCity} onOpenPerson={actions.openPerson} />
+                onToggle={actions.toggle} onFocus={actions.focus} onOpenCity={actions.openCity} onOpenPerson={actions.openPerson}
+                suggested={x.reason} />
             );
           })}
         </ul>
@@ -120,7 +121,7 @@ export default function CallsView({ data, me, today, actions, onOpenCall }) {
   return (
     <section className="calls-view">
       <h2 className="hq-h2">{label}</h2>
-      <p className="hq-muted hq-lede">A short list for each of you, not a schedule: the most urgent things that fit around the day’s calls, five at most. Pick what you want and do it whenever you like. After 5pm it suggests for the next workday.</p>
+      <p className="hq-muted hq-lede">A short list for each of you, not a schedule: the most urgent things that fit around the day’s calls, five at most. Work for a city with a call this week comes first, and urgent tasks you didn’t get to carry over to the next day. Pick what you want and do it whenever you like. After 5pm it suggests for the next workday.</p>
       <div className="days">
         {(me ? [me, ...PERSON_IDS.filter((p) => p !== me)] : PERSON_IDS).map((p) => (
           <DayPlan key={p} person={p} plan={day?.plans?.[p]} err={dayErr} data={data} me={me} today={today} actions={actions} />
