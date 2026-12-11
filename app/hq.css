@@ -263,3 +263,17 @@
 .tabs::-webkit-scrollbar { display: none; }
 .tabs button, .tabs .tab-link { white-space: nowrap; flex: none; }
 @media (max-width: 640px) { .tabs button, .tabs .tab-link { padding: 0 13px; } }
+
+/* HQ's tasks in a Today column: "Do today", then the rest by city in collapsed rows */
+.hq-day { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 4px; }
+.hq-day .cl-hint { margin: -2px 0 2px; }
+.city-groups { display: grid; gap: 6px; }
+.city-group { border: 1px solid var(--line); border-radius: 12px; }
+.city-group > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 8px; padding: 8px 12px; min-height: 42px; font-weight: 700; }
+.city-group > summary::-webkit-details-marker { display: none; }
+.city-group > summary::before { content: '▸'; color: var(--muted); font-size: 13px; width: 10px; }
+.city-group[open] > summary::before { content: '▾'; }
+.cg-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.city-group > summary .tag { flex-shrink: 0; }
+.city-group > .items { padding: 0 10px 4px; }
+.cg-open { display: inline-block; margin: 0 12px 10px; font-size: 13px; }

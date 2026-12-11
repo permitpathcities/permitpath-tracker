@@ -44,3 +44,18 @@ export default function useHQ(enabled) {
   };
   return { data, error, load, toggle, focus };
 }
+
+// The day plan from /api/hq/day (each person's short list, and each city's next call this week).
+// Loaded again when a task is ticked off or HQ is re-synced.
+export function useDayPlan(data) {
+  const version = data ? data.tasks.filter((t) => t.done).length + ':' + (data.syncedAt || '') : null;
+  const [day, setDay] = useState(null);
+  const [error, setError] = useState('');
+  useEffect(() => {
+    if (!version) return undefined;
+    let live = true;
+    hqFetch('/api/hq/day').then((d) => { if (live) { setDay(d); setError(''); } }).catch((e) => live && setError(e.message));
+    return () => { live = false; };
+  }, [version]);
+  return { day, error };
+}

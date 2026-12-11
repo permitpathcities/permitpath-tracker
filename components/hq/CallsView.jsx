@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState } from 'react';
 import Sheet from '../Sheet';
 import Markdown from './Markdown';
 import TaskList, { TaskRow, mins } from './TaskList';
-import { hqFetch } from './useHQ';
+import { hqFetch, useDayPlan } from './useHQ';
 import { fmtDay } from '@/lib/dates';
 import { PERSON_IDS, nameOf, partnerOf } from '@/lib/people';
 
@@ -100,14 +100,7 @@ export default function CallsView({ data, me, today, actions, onOpenCall }) {
   const [who, setWho] = useState(me || 'all');
   const [q, setQ] = useState('');
   const [showDone, setShowDone] = useState(false);
-  const version = data.tasks.filter((t) => t.done).length + ':' + (data.syncedAt || '');
-  const [day, setDay] = useState(null);
-  const [dayErr, setDayErr] = useState('');
-  useEffect(() => {
-    let live = true;
-    hqFetch('/api/hq/day').then((d) => { if (live) { setDay(d); setDayErr(''); } }).catch((e) => live && setDayErr(e.message));
-    return () => { live = false; };
-  }, [version]);
+  const { day, error: dayErr } = useDayPlan(data);
   const suggested = useMemo(() => new Set(day?.suggested || []), [day]);
   const label = day && !day.isToday ? `Suggested for ${fmtDay(day.day, { weekday: 'long' })}` : 'Suggested for today';
   // Together tasks have their own section above, so each person's list holds only their own.

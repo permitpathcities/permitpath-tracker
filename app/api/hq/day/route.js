@@ -42,11 +42,13 @@ export async function GET(req) {
       if (calendar[p] !== 'connected') eventsBy[p] = crmEvents(c, t);
     }));
     const shown = await shownSince(t);
-    const out = suggestDays({ people: PERSON_IDS, tasks, eventsBy, t, calls: upcomingCalls(c, t, now), shown, now });
+    const calls = upcomingCalls(c, t, now);
+    const out = suggestDays({ people: PERSON_IDS, tasks, eventsBy, t, calls, shown, now });
     // Only a list for today is recorded; the evening preview of the next workday isn't.
     if (t === realToday) await recordShown(t, out.plans);
     for (const p of PERSON_IDS) out.plans[p].calendar = calendar[p];
-    return json({ ...out, isToday: t === realToday });
+    // calls: each city's next CRM call this week, which the Today tab uses to order the cities.
+    return json({ ...out, calls, isToday: t === realToday });
   } catch (e) {
     console.error(e);
     return json({ error: e.message }, 500);

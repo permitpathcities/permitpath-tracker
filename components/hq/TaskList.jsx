@@ -12,7 +12,8 @@ function dueLabel(due, today) {
   return { text: fmtDay(due, { weekday: 'short', month: 'short', day: 'numeric' }), cls: '' };
 }
 
-export function TaskRow({ task, me, today, city, person, onToggle, onFocus, onOpenCity, onOpenPerson, suggested }) {
+// canFocus: false in someone else's Today column, where "+ Today" would put their task in your focus.
+export function TaskRow({ task, me, today, city, person, onToggle, onFocus, onOpenCity, onOpenPerson, suggested, canFocus = true }) {
   const d = dueLabel(task.due, today);
   const mineToTick = Boolean(me);
   const focused = (task.focusedBy || []).includes(me);
@@ -35,7 +36,7 @@ export function TaskRow({ task, me, today, city, person, onToggle, onFocus, onOp
         {task.done && task.doneBy && <span className="tag">Done by {nameOf(task.doneBy)}</span>}
         {(task.focusedBy || []).filter((p) => p !== me).map((p) => <span key={p} className="tag">In {nameOf(p)}’s focus</span>)}
       </span>
-      {me && !task.done && (
+      {me && canFocus && !task.done && (
         focused
           ? <span className="hq-focused" title="In your Today's focus">In today</span>
           : <button type="button" className="btn btn-small hq-focus" onClick={() => onFocus(task)} title="Add to your Today's focus">+ Today</button>

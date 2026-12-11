@@ -9,7 +9,8 @@ import CheckinSheet from './CheckinSheet';
 import WinsWall from './WinsWall';
 import LogView from './LogView';
 import PlanView from './PlanView';
-import useHQ from './hq/useHQ';
+import useHQ, { useDayPlan } from './hq/useHQ';
+import DayTasks from './hq/DayTasks';
 import CitiesView from './hq/CitiesView';
 import CallsView, { CallSheet } from './hq/CallsView';
 import ChampionsView from './hq/ChampionsView';
@@ -82,6 +83,7 @@ export default function App() {
     if (!d || d.empty || !Array.isArray(d.cities)) return null;
     return { ...d, citiesById: Object.fromEntries(d.cities.map((c) => [c.id, c])), peopleById: Object.fromEntries((d.people || []).map((p) => [p.id, p])) };
   }, [hq.data]);
+  const dayPlan = useDayPlan(hqData);
 
   const load = useCallback(async () => {
     try { setData(await getJSON('/api/state')); setLoadError(''); setNeedCode(false); }
@@ -268,7 +270,12 @@ export default function App() {
                 <TodayColumn key={p} person={p} items={data.items[p]} checklist={data.checklist?.[p] || []}
                   today={data.today} mine={p === me} entries={data.entriesToday} score={data.scores[p]}
                   onToggle={toggle} onAdd={addItem} onDelete={delItem} onSharePlan={sharePlan}
-                  onFocus={focus} onUnfocus={unfocus} onToggleChecklist={toggleChecklist} onAddChecklist={addChecklist} />
+                  onFocus={focus} onUnfocus={unfocus} onToggleChecklist={toggleChecklist} onAddChecklist={addChecklist}>
+                  {canEdit && hqData && (
+                    <DayTasks person={p} data={hqData} plan={dayPlan.day?.plans?.[p]} day={dayPlan.day} dayErr={dayPlan.error}
+                      me={me} today={data.today} actions={hqActions} />
+                  )}
+                </TodayColumn>
               ))}
             </div>
           </>
