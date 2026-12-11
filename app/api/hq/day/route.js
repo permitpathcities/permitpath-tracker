@@ -3,13 +3,14 @@ import { today, addDays, isWeekday, nextWeekday } from '@/lib/dates';
 import { PERSON_IDS } from '@/lib/people';
 import { googleConfigured, connections, dayEvents } from '@/lib/google';
 import { dayStartUtc } from '@/lib/booking';
-import { strictCode, noCode, hqReady, core, tasksWithState, suggestDays, labelEvents, crmEvents } from '@/lib/hq';
+import { strictCode, noCode, hqReady, core, tasksWithState, suggestDays, labelEvents, crmEvents, upcomingCalls, shownSince, recordShown } from '@/lib/hq';
 
 export const dynamic = 'force-dynamic';
 
 // A short suggested list for each person for today (or the next workday): calls from each person's own
 // Google Calendar count toward their five hours, and the most urgent tasks that fit the rest are
-// suggested, with no clock times. Together tasks are suggested to both or to neither.
+// suggested, with no clock times. Together tasks are suggested to both or to neither. Today's list is
+// recorded, so it stays put through the day and the urgent leftovers carry over to the next one.
 export async function GET(req) {
   if (!strictCode(req)) return noCode();
   try {
@@ -40,7 +41,10 @@ export async function GET(req) {
       }
       if (calendar[p] !== 'connected') eventsBy[p] = crmEvents(c, t);
     }));
-    const out = suggestDays({ people: PERSON_IDS, tasks, eventsBy, t, now });
+    const shown = await shownSince(t);
+    const out = suggestDays({ people: PERSON_IDS, tasks, eventsBy, t, calls: upcomingCalls(c, t, now), shown, now });
+    // Only a list for today is recorded; the evening preview of the next workday isn't.
+    if (t === realToday) await recordShown(t, out.plans);
     for (const p of PERSON_IDS) out.plans[p].calendar = calendar[p];
     return json({ ...out, isToday: t === realToday });
   } catch (e) {
