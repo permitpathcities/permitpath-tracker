@@ -277,3 +277,14 @@
 .city-group > summary .tag { flex-shrink: 0; }
 .city-group > .items { padding: 0 10px 4px; }
 .cg-open { display: inline-block; margin: 0 12px 10px; font-size: 13px; }
+
+/* Shared tab: tasks either person can do */
+.shared-add { margin-bottom: 8px; }
+.shared-add input[type="date"] { flex: 0 0 auto; width: auto; }
+.hq-tasks .shared-task { grid-template-columns: 1fr auto auto; }
+.shared-task .item-x { grid-column: 3; grid-row: 1; }
+@media (max-width: 600px) {
+  .shared-add { flex-wrap: wrap; }
+  .shared-add input:not([type="date"]) { flex: 1 1 100%; }
+  .shared-add input[type="date"] { flex: 1 1 auto; }
+}

@@ -5,7 +5,7 @@ import { nameOf } from '@/lib/people';
 const OWNER = { collin: 'Collin', makenzie: 'Mak', both: 'Together' };
 export const mins = (m) => (m >= 60 ? `${Math.floor(m / 60)}h${m % 60 ? ` ${m % 60}m` : ''}` : `${m}m`);
 
-function dueLabel(due, today) {
+export function dueLabel(due, today) {
   if (!due) return null;
   if (due < today) return { text: `Overdue · ${fmtDay(due, { month: 'short', day: 'numeric' })}`, cls: 'due-late' };
   if (due === today) return { text: 'Today', cls: 'due-today' };
