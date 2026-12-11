@@ -201,8 +201,9 @@ export function CityArt({ city, compact = false }) {
 }
 
 // ---------- people ----------
-export function moodWord(m) {
-  if (m === null || m === undefined || m < 0) return 'No call yet';
+// No score yet means Claude hasn't read the calls (or there were none): `none` says which.
+export function moodWord(m, none = 'Not read yet') {
+  if (m === null || m === undefined || m < 0) return none;
   if (m >= 85) return 'Thrilled';
   if (m >= 70) return 'Warm';
   if (m >= 50) return 'Polite';
@@ -257,16 +258,17 @@ export function Figure({ seed, warmth, size = 76, label }) {
   );
 }
 
-export function MoodMeter({ value, why, label = 'Mood' }) {
+export function MoodMeter({ value, why, label = 'Mood', none = 'Not read yet', noneWhy = '' }) {
   const v = value ?? -1;
   const known = v >= 0;
+  const word = moodWord(v, none);
   return (
     <div className="mood">
-      <div className="mood-head"><span className="mood-label">{label}</span><span className={`mood-word${known ? '' : ' mood-none'}`}>{moodWord(v)}{known ? ` · ${v}` : ''}</span></div>
-      <div className="mood-track" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? v : undefined} aria-label={`${label}: ${moodWord(v)}`}>
+      <div className="mood-head"><span className="mood-label">{label}</span><span className={`mood-word${known ? '' : ' mood-none'}`}>{word}{known ? ` · ${v}` : ''}</span></div>
+      <div className="mood-track" role="meter" aria-valuemin={0} aria-valuemax={100} aria-valuenow={known ? v : undefined} aria-label={`${label}: ${word}`}>
         {known && <span className="mood-needle" style={{ left: `${v}%` }} />}
       </div>
-      {why && <p className="mood-why">{why}</p>}
+      {(known ? why : noneWhy) && <p className="mood-why">{known ? why : noneWhy}</p>}
     </div>
   );
 }

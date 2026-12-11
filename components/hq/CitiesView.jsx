@@ -81,7 +81,9 @@ function CityDetail({ city, data, me, today, actions, onOpenCall }) {
         </section>
 
         <section className="card-lite">
-          <MoodMeter value={city.mood} why={city.moodWhy} />
+          <MoodMeter value={city.mood} why={city.moodWhy}
+            none={city.calls?.length ? 'Not read yet' : 'No call yet'}
+            noneWhy={city.calls?.length ? `Claude hasn’t read ${city.name}’s call notes yet, so there’s no mood or “liked / wanted” for it.` : ''} />
         </section>
 
         <section className="card-lite">
