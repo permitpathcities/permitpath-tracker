@@ -25,8 +25,18 @@
 .hq-task .hq-tags { grid-column: 1; padding: 0 6px 4px 42px; }
 .hq-focus, .hq-focused { grid-column: 2; grid-row: 1; margin: 8px 4px 0 0; }
 .hq-focused { font-size: 12px; font-weight: 700; color: var(--approved); padding: 6px 4px; }
-.hq-task.urg-5 .box { border-color: var(--behind); }
-.hq-task.urg-4 .box { border-color: var(--downtown); }
+/* The tick box is whose task it is (the colors of the name tags); the left edge is how urgent it is,
+   redder for sooner: solid at urgency 5, fading through 4 and 3, none below. */
+/* --hot is a purer red than Mak's coral, so an urgent edge never reads as one of Mak's boxes. */
+.hq-task { --c: var(--sign); --hot: #d0211c; border-left: 4px solid transparent; border-radius: 3px; padding-left: 4px; }
+@media (prefers-color-scheme: dark) { .hq-task { --hot: #ff3b3b; } }
+.hq-task.own-collin { --c: var(--product); }
+.hq-task.own-makenzie { --c: var(--sales); }
+.hq-task.own-both { --c: var(--downtown); }
+.hq-task.urg-5 { border-left-color: var(--hot); }
+.hq-task.urg-4 { border-left-color: color-mix(in srgb, var(--hot) 60%, transparent); }
+.hq-task.urg-3 { border-left-color: color-mix(in srgb, var(--hot) 30%, transparent); }
+.hq-task.item-done { border-left-color: transparent; }
 .slot-time { display: block; font: 800 12px/1 var(--display); color: var(--muted); letter-spacing: 0.02em; margin-bottom: 2px; }
 .tag-link { cursor: pointer; color: var(--sign); border-color: color-mix(in srgb, var(--sign) 40%, var(--line)); background: var(--surface); }
 .tag-link:hover { background: color-mix(in srgb, var(--sign) 10%, var(--surface)); }

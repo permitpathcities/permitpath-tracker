@@ -18,7 +18,7 @@ export function TaskRow({ task, me, today, city, person, onToggle, onFocus, onOp
   const mineToTick = Boolean(me);
   const focused = (task.focusedBy || []).includes(me);
   return (
-    <li className={`item hq-task${task.done ? ' item-done' : ''} urg-${task.urgency}`}>
+    <li className={`item hq-task own-${task.owner}${task.done ? ' item-done' : ''} urg-${task.urgency}`}>
       <button type="button" role="checkbox" aria-checked={task.done} disabled={!mineToTick} className="check" onClick={() => onToggle(task)}>
         <span className="box" aria-hidden="true"><svg viewBox="0 0 16 16"><path d="M3.5 8.5l3 3 6-7" /></svg></span>
         <span className="item-text">{task.what}</span>

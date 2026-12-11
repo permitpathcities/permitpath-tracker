@@ -6,6 +6,7 @@ import TaskList, { TaskRow, mins } from './TaskList';
 import { hqFetch, useDayPlan } from './useHQ';
 import { fmtDay } from '@/lib/dates';
 import { PERSON_IDS, nameOf, partnerOf } from '@/lib/people';
+import { rank, cityMoods } from '@/lib/hqRank';
 
 const clock = (ms) => new Date(ms).toLocaleTimeString('en-US', { timeZone: 'America/Denver', hour: 'numeric', minute: '2-digit' });
 
@@ -53,9 +54,9 @@ function DayPlan({ person, plan, err, data, me, today, actions }) {
 }
 
 // Work Collin and Mak do together. The most urgent are also in both people's suggestions.
-function Together({ suggested, label, data, me, today, actions }) {
+function Together({ suggested, label, data, me, today, actions, byRank }) {
   const open = data.tasks.filter((t) => !t.done && t.owner === 'both')
-    .sort((a, b) => Number(suggested.has(b.id)) - Number(suggested.has(a.id)) || b.urgency - a.urgency);
+    .sort((a, b) => Number(suggested.has(b.id)) - Number(suggested.has(a.id)) || byRank(a, b));
   return (
     <>
       <div className="hq-section-head"><h2 className="hq-h2">Together</h2></div>
@@ -103,8 +104,14 @@ export default function CallsView({ data, me, today, actions, onOpenCall }) {
   const { day, error: dayErr } = useDayPlan(data);
   const suggested = useMemo(() => new Set(day?.suggested || []), [day]);
   const label = day && !day.isToday ? `Suggested for ${fmtDay(day.day, { weekday: 'long' })}` : 'Suggested for today';
+  // Most urgent first, warmer cities ahead (see rank in lib/hqRank).
+  const byRank = useMemo(() => {
+    const moods = cityMoods(data.cities);
+    const calls = day?.calls || {};
+    return (a, b) => rank(b, today, calls, moods) - rank(a, today, calls, moods) || (a.due || '9').localeCompare(b.due || '9');
+  }, [data, day, today]);
   // Together tasks have their own section above, so each person's list holds only their own.
-  const open = data.tasks.filter((t) => !t.done && t.owner !== 'both' && (who === 'all' || t.owner === who));
+  const open = data.tasks.filter((t) => !t.done && t.owner !== 'both' && (who === 'all' || t.owner === who)).sort(byRank);
   const done = data.tasks.filter((t) => t.done && t.doneDate && t.doneDate >= today);
   const calls = useMemo(() => {
     const w = q.trim().toLowerCase();
@@ -114,17 +121,17 @@ export default function CallsView({ data, me, today, actions, onOpenCall }) {
   return (
     <section className="calls-view">
       <h2 className="hq-h2">{label}</h2>
-      <p className="hq-muted hq-lede">A short list for each of you, not a schedule: the most urgent things that fit around the day’s calls, five at most. Work for a city with a call this week comes first, and urgent tasks you didn’t get to carry over to the next day. Pick what you want and do it whenever you like. After 5pm it suggests for the next workday.</p>
+      <p className="hq-muted hq-lede">A short list for each of you, not a schedule: the most urgent things that fit around the day’s calls, five at most. Work for a city with a call this week comes first, then the warmest cities, and urgent tasks you didn’t get to carry over to the next day. Pick what you want and do it whenever you like. After 5pm it suggests for the next workday.</p>
       <div className="days">
         {(me ? [me, ...PERSON_IDS.filter((p) => p !== me)] : PERSON_IDS).map((p) => (
           <DayPlan key={p} person={p} plan={day?.plans?.[p]} err={dayErr} data={data} me={me} today={today} actions={actions} />
         ))}
       </div>
 
-      <Together suggested={suggested} label={label} data={data} me={me} today={today} actions={actions} />
+      <Together suggested={suggested} label={label} data={data} me={me} today={today} actions={actions} byRank={byRank} />
 
       <div className="hq-section-head">
-        <h2 className="hq-h2">Each person’s tasks, most urgent first</h2>
+        <h2 className="hq-h2">Each person’s tasks, most urgent first, warmer cities ahead</h2>
         <div className="seg" role="group" aria-label="Whose tasks">
           {[['all', 'Everyone'], ['collin', 'Collin'], ['makenzie', 'Mak']].map(([id, label]) => (
             <button key={id} type="button" className={who === id ? 'on' : ''} aria-pressed={who === id} onClick={() => setWho(id)}>{label}</button>

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { TaskRow } from './TaskList';
 import { fmtDay } from '@/lib/dates';
 import { nameOf } from '@/lib/people';
-import { rank, promised, promiseLabel } from '@/lib/hqRank';
+import { rank, promised, promiseLabel, cityMoods } from '@/lib/hqRank';
 
 const CITIES_SHOWN = 8;
 
@@ -11,7 +11,7 @@ export const isLate = (task, today) => Boolean(task.due) && task.due < today;
 
 // HQ's pipeline tasks in a person's Today column. "Do today" is the day plan's short list: calls coming
 // up, what we told a city we'd do, and what's overdue. Every other open task of theirs (and the ones done
-// together) is grouped by city in collapsed rows, the cities that need them soonest first. Overdue tasks
+// together) is grouped by city in collapsed rows: cities with a call coming up first, then the warmest and most urgent. Overdue tasks
 // not in Do today skip the city rows: OverdueTasks lists them, open, under the checklist.
 export default function DayTasks({ person, data, plan, day, dayErr, me, today, actions }) {
   const [allCities, setAllCities] = useState(false);
@@ -20,6 +20,7 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
   const top = plan?.suggested || [];
   const topIds = new Set(top.map((x) => x.id));
   const byId = Object.fromEntries(data.tasks.map((x) => [x.id, x]));
+  const moods = cityMoods(data.cities);
   const mine = person === me;
   const rowProps = {
     me, today, canFocus: mine,
@@ -32,11 +33,11 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
     if (task.done || topIds.has(task.id) || isLate(task, today) || (task.owner !== person && task.owner !== 'both')) continue;
     (byCity[task.cityId || ''] ||= []).push(task);
   }
-  const byRank = (a, b) => rank(b, t, calls) - rank(a, t, calls) || (a.due || '9').localeCompare(b.due || '9');
+  const byRank = (a, b) => rank(b, t, calls, moods) - rank(a, t, calls, moods) || (a.due || '9').localeCompare(b.due || '9');
   const groups = Object.entries(byCity).map(([cityId, tasks]) => {
     tasks.sort(byRank);
     return {
-      cityId, tasks, city: data.citiesById[cityId], call: calls[cityId], best: rank(tasks[0], t, calls),
+      cityId, tasks, city: data.citiesById[cityId], call: calls[cityId], best: rank(tasks[0], t, calls, moods),
     };
   }).sort((a, b) => Number(!a.call) - Number(!b.call)
     || (a.call && b.call ? a.call.at.localeCompare(b.call.at) : 0)
@@ -56,7 +57,7 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
                 suggested={x.reason} {...rowProps} />;
             })}
           </ul>
-          <p className="cl-hint">Calls coming up, what we told cities we’d do, and what’s overdue, five at most. The rest are under their city, and anything overdue is at the bottom.</p>
+          <p className="cl-hint">Calls coming up, what we told cities we’d do, and what’s overdue, five at most, warmer cities first. The rest are under their city, and anything overdue is at the bottom. A box’s color is whose task it is; the redder the left edge, the more urgent.</p>
         </>
       ) : <p className="empty">Nothing pressing from the pipeline.</p>}
 
@@ -97,9 +98,10 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
 export function OverdueTasks({ person, data, plan, dayErr, me, today, actions }) {
   if (!plan && !dayErr) return null;
   const topIds = new Set((plan?.suggested || []).map((x) => x.id));
+  const moods = cityMoods(data.cities);
   const late = data.tasks
     .filter((x) => !x.done && isLate(x, today) && !topIds.has(x.id) && (x.owner === person || x.owner === 'both'))
-    .sort((a, b) => a.due.localeCompare(b.due) || rank(b, today, {}) - rank(a, today, {}));
+    .sort((a, b) => a.due.localeCompare(b.due) || rank(b, today, {}, moods) - rank(a, today, {}, moods));
   if (!late.length) return null;
   return (
     <details className="hq-overdue" open aria-label={`${nameOf(person)}’s overdue tasks`}>

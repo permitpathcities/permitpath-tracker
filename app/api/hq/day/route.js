@@ -3,7 +3,7 @@ import { today, addDays, isWeekday, nextWeekday } from '@/lib/dates';
 import { PERSON_IDS } from '@/lib/people';
 import { googleConfigured, connections, dayEvents } from '@/lib/google';
 import { dayStartUtc } from '@/lib/booking';
-import { strictCode, noCode, hqReady, core, tasksWithState, suggestDays, labelEvents, crmEvents, upcomingCalls, shownSince, recordShown } from '@/lib/hq';
+import { strictCode, noCode, hqReady, core, tasksWithState, suggestDays, labelEvents, crmEvents, upcomingCalls, shownSince, recordShown, cityMoods } from '@/lib/hq';
 
 export const dynamic = 'force-dynamic';
 
@@ -43,7 +43,7 @@ export async function GET(req) {
     }));
     const shown = await shownSince(t);
     const calls = upcomingCalls(c, t, now);
-    const out = suggestDays({ people: PERSON_IDS, tasks, eventsBy, t, calls, shown, now });
+    const out = suggestDays({ people: PERSON_IDS, tasks, eventsBy, t, calls, moods: cityMoods(c.cities), shown, now });
     // Only a list for today is recorded; the evening preview of the next workday isn't.
     if (t === realToday) await recordShown(t, out.plans);
     for (const p of PERSON_IDS) out.plans[p].calendar = calendar[p];
