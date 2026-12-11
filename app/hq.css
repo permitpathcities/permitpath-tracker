@@ -276,6 +276,13 @@
 .cg-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .city-group > summary .tag { flex-shrink: 0; }
 .city-group > .items { padding: 0 10px 4px; }
+.hq-overdue { display: grid; gap: 8px; border-top: 1px dashed var(--line); padding-top: 12px; margin-top: 4px; }
+.hq-overdue > summary { list-style: none; cursor: pointer; font: 800 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--behind); display: flex; align-items: center; gap: 8px; min-height: 32px; }
+.hq-overdue > summary::-webkit-details-marker { display: none; }
+.hq-overdue > summary::after { content: '▸'; margin-left: auto; font-size: 14px; color: var(--muted); }
+.hq-overdue[open] > summary::after { content: '▾'; }
+.hq-overdue .cl-hint { margin: -2px 0 2px; }
+.cl-count.cl-count-late { color: #fff; background: var(--behind); border-color: var(--behind); }
 .cg-open { display: inline-block; margin: 0 12px 10px; font-size: 13px; }
 
 /* Shared tab: tasks either person can do */

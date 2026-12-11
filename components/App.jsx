@@ -10,7 +10,7 @@ import WinsWall from './WinsWall';
 import LogView from './LogView';
 import PlanView from './PlanView';
 import useHQ, { useDayPlan } from './hq/useHQ';
-import DayTasks from './hq/DayTasks';
+import DayTasks, { OverdueTasks } from './hq/DayTasks';
 import SharedView from './hq/SharedView';
 import CitiesView from './hq/CitiesView';
 import CallsView, { CallSheet } from './hq/CallsView';
@@ -271,7 +271,11 @@ export default function App() {
                 <TodayColumn key={p} person={p} items={data.items[p]} checklist={data.checklist?.[p] || []}
                   today={data.today} mine={p === me} entries={data.entriesToday} score={data.scores[p]}
                   onToggle={toggle} onAdd={addItem} onDelete={delItem} onSharePlan={sharePlan}
-                  onFocus={focus} onUnfocus={unfocus} onToggleChecklist={toggleChecklist} onAddChecklist={addChecklist}>
+                  onFocus={focus} onUnfocus={unfocus} onToggleChecklist={toggleChecklist} onAddChecklist={addChecklist}
+                  below={canEdit && hqData ? (
+                    <OverdueTasks person={p} data={hqData} plan={dayPlan.day?.plans?.[p]} dayErr={dayPlan.error}
+                      me={me} today={data.today} actions={hqActions} />
+                  ) : null}>
                   {canEdit && hqData && (
                     <DayTasks person={p} data={hqData} plan={dayPlan.day?.plans?.[p]} day={dayPlan.day} dayErr={dayPlan.error}
                       me={me} today={data.today} actions={hqActions} />

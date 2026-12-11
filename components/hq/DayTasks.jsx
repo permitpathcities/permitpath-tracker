@@ -7,9 +7,12 @@ import { rank, promised, promiseLabel } from '@/lib/hqRank';
 
 const CITIES_SHOWN = 8;
 
+export const isLate = (task, today) => Boolean(task.due) && task.due < today;
+
 // HQ's pipeline tasks in a person's Today column. "Do today" is the day plan's short list: calls coming
 // up, what we told a city we'd do, and what's overdue. Every other open task of theirs (and the ones done
-// together) is grouped by city in collapsed rows, the cities that need them soonest first.
+// together) is grouped by city in collapsed rows, the cities that need them soonest first. Overdue tasks
+// not in Do today skip the city rows: OverdueTasks lists them, open, under the checklist.
 export default function DayTasks({ person, data, plan, day, dayErr, me, today, actions }) {
   const [allCities, setAllCities] = useState(false);
   const t = day?.day || today;
@@ -26,15 +29,14 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
 
   const byCity = {};
   for (const task of data.tasks) {
-    if (task.done || topIds.has(task.id) || (task.owner !== person && task.owner !== 'both')) continue;
+    if (task.done || topIds.has(task.id) || isLate(task, today) || (task.owner !== person && task.owner !== 'both')) continue;
     (byCity[task.cityId || ''] ||= []).push(task);
   }
   const byRank = (a, b) => rank(b, t, calls) - rank(a, t, calls) || (a.due || '9').localeCompare(b.due || '9');
   const groups = Object.entries(byCity).map(([cityId, tasks]) => {
     tasks.sort(byRank);
     return {
-      cityId, tasks, city: data.citiesById[cityId], call: calls[cityId],
-      late: tasks.filter((x) => x.due && x.due < today).length, best: rank(tasks[0], t, calls),
+      cityId, tasks, city: data.citiesById[cityId], call: calls[cityId], best: rank(tasks[0], t, calls),
     };
   }).sort((a, b) => Number(!a.call) - Number(!b.call)
     || (a.call && b.call ? a.call.at.localeCompare(b.call.at) : 0)
@@ -54,7 +56,7 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
                 suggested={x.reason} {...rowProps} />;
             })}
           </ul>
-          <p className="cl-hint">Calls coming up, what we told cities we’d do, and what’s overdue, five at most. Everything else is under its city.</p>
+          <p className="cl-hint">Calls coming up, what we told cities we’d do, and what’s overdue, five at most. The rest are under their city, and anything overdue is at the bottom.</p>
         </>
       ) : <p className="empty">Nothing pressing from the pipeline.</p>}
 
@@ -67,7 +69,6 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
                 <summary>
                   <span className="cg-name">{g.city?.name || 'Other'}</span>
                   {g.call && <span className="tag tag-suggested">{g.call.label}</span>}
-                  {g.late > 0 && <span className="tag due-late">{g.late} overdue</span>}
                   <span className="cl-count">{g.tasks.length}</span>
                 </summary>
                 <ul className="items hq-tasks">
@@ -88,5 +89,31 @@ export default function DayTasks({ person, data, plan, day, dayErr, me, today, a
         </>
       )}
     </section>
+  );
+}
+
+// Every overdue task of this person's (and the ones done together) that isn't already in Do today, oldest
+// first, in a section that starts open so nothing late is hidden. Goes under the checklist.
+export function OverdueTasks({ person, data, plan, dayErr, me, today, actions }) {
+  if (!plan && !dayErr) return null;
+  const topIds = new Set((plan?.suggested || []).map((x) => x.id));
+  const late = data.tasks
+    .filter((x) => !x.done && isLate(x, today) && !topIds.has(x.id) && (x.owner === person || x.owner === 'both'))
+    .sort((a, b) => a.due.localeCompare(b.due) || rank(b, today, {}) - rank(a, today, {}));
+  if (!late.length) return null;
+  return (
+    <details className="hq-overdue" open aria-label={`${nameOf(person)}’s overdue tasks`}>
+      <summary>Overdue <span className="cl-count cl-count-late">{late.length}</span></summary>
+      <p className="cl-hint">Past their due date, oldest first.</p>
+      <ul className="items hq-tasks">
+        {late.map((task) => (
+          <TaskRow key={task.id} task={task} city={task.cityId ? data.citiesById[task.cityId] : null}
+            person={task.personId ? data.peopleById[task.personId] : null}
+            suggested={promised(task) ? promiseLabel(task) : null}
+            me={me} today={today} canFocus={person === me}
+            onToggle={actions.toggle} onFocus={actions.focus} onOpenCity={actions.openCity} onOpenPerson={actions.openPerson} />
+        ))}
+      </ul>
+    </details>
   );
 }

@@ -147,7 +147,7 @@ function Checklist({ person, items, mine, onToggle, onDelete, onFocus, onAdd }) 
 }
 
 export default function TodayColumn({ person, items, checklist = [], today, mine, entries, score,
-  onToggle, onAdd, onDelete, onSharePlan, onFocus, onUnfocus, onToggleChecklist, onAddChecklist, children }) {
+  onToggle, onAdd, onDelete, onSharePlan, onFocus, onUnfocus, onToggleChecklist, onAddChecklist, children, below }) {
   const sorted = sortItems(items);
   const planEntry = [...entries].reverse().find((e) => e.person === person && e.kind === 'plan');
   const checkin = [...entries].reverse().find((e) => e.person === person && e.kind === 'checkin');
@@ -201,6 +201,9 @@ export default function TodayColumn({ person, items, checklist = [], today, mine
 
       <Checklist person={person} items={checklist} mine={mine} onToggle={onToggleChecklist}
         onDelete={onDelete} onFocus={onFocus} onAdd={onAddChecklist} />
+
+      {/* HQ's overdue pipeline tasks for this person, under the checklist. */}
+      {below}
     </section>
   );
 }
