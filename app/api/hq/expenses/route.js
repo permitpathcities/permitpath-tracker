@@ -6,8 +6,10 @@ import { CATEGORIES, PAYERS, toCents } from '@/lib/expenses';
 export const dynamic = 'force-dynamic';
 
 // The Expenses tab. Collin and Makenzie add, edit and remove expenses with the team code, with a photo
-// or PDF of the receipt. Claude on Collin's Mac may add one from a Gmail receipt with the sync key
-// (never edits or removes one). Receipts are only served with the team code.
+// or PDF of the receipt (which can also be attached later), and import a bank's CSV (Mercury's export)
+// in one go. Claude on Collin's Mac may add one from a Gmail receipt with the sync key (never edits,
+// imports or removes). Imports and Gmail receipts carry a source_ref, so the same payment is never
+// added twice. Receipts are only served with the team code.
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const RECEIPT_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'application/pdf'];
 const MAX_RECEIPT = 4 * 1024 * 1024; // Vercel takes requests up to 4.5 MB
@@ -64,14 +66,13 @@ export async function POST(req) {
     await hqReady();
     const sql = db();
 
-    // A new expense from the tab, with its receipt file: multipart form data.
+    // A new expense from the tab with its receipt file, or a receipt for one already there (id):
+    // multipart form data.
     if ((req.headers.get('content-type') || '').startsWith('multipart/form-data')) {
       if (!person) return json({ error: 'Claude adds expenses without a file.' }, 400);
       const form = await req.formData();
       const actor = form.get('actor');
       if (!PERSON_IDS.includes(actor)) return json({ error: 'Pick who you are first.' }, 400);
-      const f = fields((k) => form.get(k));
-      if (f.error) return json({ error: f.error }, 400);
       const file = form.get('receipt');
       let receipt = null, receipt_type = null, receipt_name = null;
       if (file && typeof file === 'object' && file.size > 0) {
@@ -81,6 +82,16 @@ export async function POST(req) {
         receipt_type = file.type;
         receipt_name = String(file.name || 'receipt').slice(0, 120);
       }
+      if (form.get('id')) {
+        const id = Number(form.get('id'));
+        if (!Number.isInteger(id) || id < 1 || !receipt) return json({ error: 'Choose a photo or PDF of the receipt.' }, 400);
+        const done = await sql`update hq_expenses set receipt = ${receipt}, receipt_type = ${receipt_type}, receipt_name = ${receipt_name},
+          updated_at = now() where id = ${id} and not removed returning id`;
+        if (!done.length) return json({ error: 'That expense is gone. Refresh and try again.' }, 404);
+        return json({ ok: true, expenses: await list(sql) });
+      }
+      const f = fields((k) => form.get(k));
+      if (f.error) return json({ error: f.error }, 400);
       await sql`insert into hq_expenses (spent_on, vendor, amount_cents, category, paid_by, note, receipt, receipt_type, receipt_name, created_by)
         values (${f.spent_on}, ${f.vendor}, ${f.amount_cents}, ${f.category}, ${f.paid_by}, ${f.note}, ${receipt}, ${receipt_type}, ${receipt_name}, ${actor})`;
       return json({ ok: true, expenses: await list(sql) });
@@ -91,6 +102,23 @@ export async function POST(req) {
     const { type, actor } = body || {};
     if (claude ? !(type === 'add' && actor === 'claude') : !PERSON_IDS.includes(actor)) {
       return json({ error: claude ? 'Claude can only add an expense.' : 'Pick who you are first.' }, 400);
+    }
+    if (type === 'import') {
+      // Payments out from a bank's CSV, already read and checked over in the tab.
+      const bank = ['mercury', 'bank'].includes(body.bank) ? body.bank : 'bank';
+      const items = Array.isArray(body.items) ? body.items.slice(0, 2000) : [];
+      const rows = [];
+      let bad = 0;
+      for (const it of items) {
+        const f = fields((k) => it?.[k]);
+        const ref = String(it?.source_ref || '').slice(0, 200);
+        if (f.error || !ref) { bad++; continue; }
+        rows.push({ ...f, source: bank, source_ref: ref, created_by: actor });
+      }
+      const added = rows.length ? await sql`insert into hq_expenses
+        ${sql(rows, 'spent_on', 'vendor', 'amount_cents', 'category', 'paid_by', 'note', 'source', 'source_ref', 'created_by')}
+        on conflict (source_ref) do nothing returning id` : [];
+      return json({ ok: true, added: added.length, already: rows.length - added.length, bad, expenses: await list(sql) });
     }
     if (type === 'add') {
       const f = fields((k) => body[k]);
