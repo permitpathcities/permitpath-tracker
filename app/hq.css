@@ -306,6 +306,35 @@
   .shared-add input[type="date"] { flex: 1 1 auto; }
 }
 
+/* ---------- Expenses tab ---------- */
+.expenses-view { display: grid; gap: 10px; }
+.expense-totals { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.expense-total { display: grid; gap: 2px; background: var(--surface); border: 1px solid var(--line); border-left-width: 4px; border-radius: var(--r-lg); padding: 10px 12px; }
+.expense-total-label { font: 800 12px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+.expense-total-amount { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.expense-total .hq-muted { font-size: 13px; }
+.status-not_sent { border-left-color: var(--behind); }
+.status-sent { border-left-color: var(--downtown); }
+.status-reimbursed { border-left-color: var(--approved); }
+.expense-add { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+.expense-add input:first-child, .expense-add input:nth-child(2) { flex: 1 1 160px; }
+.expense-add input[type="date"], .expense-add .expense-amount-in { flex: 0 1 140px; width: auto; }
+.expense-group + .expense-group { margin-top: 14px; }
+.expenses { list-style: none; margin: 0; padding: 0; display: grid; }
+.expense { display: grid; grid-template-columns: 1fr auto auto auto; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.expense:first-child { border-top: 0; }
+.expense-main { display: grid; gap: 3px; min-width: 0; }
+.expense-vendor { font-weight: 800; }
+.expense-what { color: var(--muted); font-size: 14px; }
+.expense-amount { font-weight: 800; font-variant-numeric: tabular-nums; }
+.expense-status { border-left: 4px solid var(--line); width: auto; }
+.expense-reimbursed .expense-vendor, .expense-reimbursed .expense-amount { color: var(--muted); }
+@media (max-width: 600px) {
+  .expense-totals { grid-template-columns: 1fr; }
+  .expense { grid-template-columns: 1fr auto auto; }
+  .expense-main { grid-column: 1 / -1; }
+}
+
 /* ---------- Urgent tab ---------- */
 .urgent-view { display: grid; gap: 10px; }
 .urgent-head { font: 800 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 10px 0 0; }
