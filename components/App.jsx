@@ -12,6 +12,7 @@ import PlanView from './PlanView';
 import useHQ, { useDayPlan } from './hq/useHQ';
 import DayTasks, { OverdueTasks } from './hq/DayTasks';
 import UrgentView from './hq/UrgentView';
+import ExpensesView from './hq/ExpensesView';
 import { urgentList, cityMoods } from '@/lib/hqRank';
 import SharedView from './hq/SharedView';
 import CitiesView from './hq/CitiesView';
@@ -26,7 +27,7 @@ import { fmtDay, fmtTime } from '@/lib/dates';
 
 const TABS = [['today', 'Today'], ['wins', 'Wins'], ['log', 'Log']];
 // Private pipeline tabs: only with the team code (the data never ships in the page).
-const HQ_TABS = [['urgent', 'Urgent'], ['shared', 'Shared'], ['cities', 'Cities'], ['calls', 'Calls & plan'], ['champions', 'Champions']];
+const HQ_TABS = [['urgent', 'Urgent'], ['shared', 'Shared'], ['cities', 'Cities'], ['calls', 'Calls & plan'], ['champions', 'Champions'], ['expenses', 'Expenses']];
 
 function Stats({ data }) {
   const { streak, scores, entriesToday } = data;
@@ -303,6 +304,7 @@ export default function App() {
         {tab === 'calls' && canEdit && hqTab(<CallsView data={hqData} me={me} today={data.today} actions={hqActions} onOpenCall={setCallOpen} />)}
         {tab === 'urgent' && canEdit && hqTab(<UrgentView data={hqData} urgent={urgent} day={dayPlan.day} dayErr={dayPlan.error}
           me={me} today={data.today} actions={hqActions} />)}
+        {tab === 'expenses' && canEdit && <ExpensesView me={me} today={data.today} say={say} />}
         {tab === 'shared' && canEdit && <SharedView me={me} today={data.today} say={say} />}
         {tab === 'champions' && canEdit && hqTab(<ChampionsView data={hqData} me={me} today={data.today} focusId={nav.person} actions={hqActions} />)}
         {tab === 'log' && (

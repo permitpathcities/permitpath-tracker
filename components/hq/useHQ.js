@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { store } from '@/lib/client';
 
-const headers = () => ({ 'x-team-code': store.get('pp-code') || '' });
+export const headers = () => ({ 'x-team-code': store.get('pp-code') || '' });
 
 export async function hqFetch(url, init = {}) {
   const r = await fetch(url, { cache: 'no-store', ...init, headers: { ...headers(), ...(init.body ? { 'content-type': 'application/json' } : {}), ...init.headers } });
