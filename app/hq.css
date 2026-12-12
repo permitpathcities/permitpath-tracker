@@ -305,3 +305,14 @@
   .shared-add input:not([type="date"]) { flex: 1 1 100%; }
   .shared-add input[type="date"] { flex: 1 1 auto; }
 }
+
+/* ---------- Urgent tab ---------- */
+.urgent-view { display: grid; gap: 10px; }
+.urgent-head { font: 800 13px/1.2 var(--display); text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 10px 0 0; }
+.urgent-calls { display: grid; gap: 10px; }
+.urgent-call-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+.urgent-city { font-size: 17px; font-weight: 800; }
+.urgent-call-head .linkish { margin-left: auto; font-size: 14px; }
+.urgent-view .card-lite .items { padding-left: 0; }
+.urgent-view .card-lite p.hq-muted { margin: 0; }
+.tabs .tab-count { display: inline-block; margin-left: 6px; font-size: 12px; line-height: 1; padding: 3px 7px; border-radius: 999px; color: #fff; background: var(--behind); }

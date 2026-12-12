@@ -11,6 +11,8 @@ import LogView from './LogView';
 import PlanView from './PlanView';
 import useHQ, { useDayPlan } from './hq/useHQ';
 import DayTasks, { OverdueTasks } from './hq/DayTasks';
+import UrgentView from './hq/UrgentView';
+import { urgentList, cityMoods } from '@/lib/hqRank';
 import SharedView from './hq/SharedView';
 import CitiesView from './hq/CitiesView';
 import CallsView, { CallSheet } from './hq/CallsView';
@@ -24,7 +26,7 @@ import { fmtDay, fmtTime } from '@/lib/dates';
 
 const TABS = [['today', 'Today'], ['wins', 'Wins'], ['log', 'Log']];
 // Private pipeline tabs: only with the team code (the data never ships in the page).
-const HQ_TABS = [['shared', 'Shared'], ['cities', 'Cities'], ['calls', 'Calls & plan'], ['champions', 'Champions']];
+const HQ_TABS = [['urgent', 'Urgent'], ['shared', 'Shared'], ['cities', 'Cities'], ['calls', 'Calls & plan'], ['champions', 'Champions']];
 
 function Stats({ data }) {
   const { streak, scores, entriesToday } = data;
@@ -85,6 +87,10 @@ export default function App() {
     return { ...d, citiesById: Object.fromEntries(d.cities.map((c) => [c.id, c])), peopleById: Object.fromEntries((d.people || []).map((p) => [p.id, p])) };
   }, [hq.data]);
   const dayPlan = useDayPlan(hqData);
+  // The Urgent tab's list (and the count on its tab), from the day plan's upcoming calls.
+  const urgent = useMemo(() => (hqData && dayPlan.day ? urgentList({
+    tasks: hqData.tasks, calls: dayPlan.day.calls || {}, moods: cityMoods(hqData.cities), t: dayPlan.day.day,
+  }) : null), [hqData, dayPlan.day]);
 
   const load = useCallback(async () => {
     try { setData(await getJSON('/api/state')); setLoadError(''); setNeedCode(false); }
@@ -253,7 +259,9 @@ export default function App() {
 
       <nav className="tabs" aria-label="Sections">
         {(canEdit ? [TABS[0], ...HQ_TABS, ...TABS.slice(1)] : TABS).map(([id, label]) => (
-          <button key={id} type="button" className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>{label}</button>
+          <button key={id} type="button" className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined} onClick={() => setTab(id)}>
+            {label}{id === 'urgent' && urgent?.count > 0 && <span className="tab-count">{urgent.count}</span>}
+          </button>
         ))}
         {canEdit && (
           <button type="button" className={tab === 'plan' ? 'on' : ''} aria-current={tab === 'plan' ? 'page' : undefined} onClick={() => setTab('plan')}>Plan</button>
@@ -293,6 +301,8 @@ export default function App() {
         {tab === 'plan' && canEdit && <PlanView me={me} />}
         {tab === 'cities' && canEdit && hqTab(<CitiesView data={hqData} me={me} today={data.today} focusId={nav.city} actions={hqActions} onOpenCall={setCallOpen} />)}
         {tab === 'calls' && canEdit && hqTab(<CallsView data={hqData} me={me} today={data.today} actions={hqActions} onOpenCall={setCallOpen} />)}
+        {tab === 'urgent' && canEdit && hqTab(<UrgentView data={hqData} urgent={urgent} day={dayPlan.day} dayErr={dayPlan.error}
+          me={me} today={data.today} actions={hqActions} />)}
         {tab === 'shared' && canEdit && <SharedView me={me} today={data.today} say={say} />}
         {tab === 'champions' && canEdit && hqTab(<ChampionsView data={hqData} me={me} today={data.today} focusId={nav.person} actions={hqActions} />)}
         {tab === 'log' && (
